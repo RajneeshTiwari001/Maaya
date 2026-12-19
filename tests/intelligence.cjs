@@ -1,0 +1,38 @@
+const a=require('node:assert/strict'), i=require('../Intelligence.js')
+a.ok(i.newTests())
+const csv='\ufeffContent,Video title,Views,Watch time (hours),Subscribers\r\nTotal,,"1,010",7.5,3\r\nx,"Lesson, ""one""","1,000",2,-1\r\ny,"A\nline",10,5.5,4\r\n'
+const stats=i.studioStats(csv)
+a.equal(stats.views,1010);a.equal(stats.hours,7.5);a.equal(stats.subs,3);a.equal(stats.count,2)
+a.equal(stats.leaders[0].title,'Lesson, "one"');a.equal(stats.timeLeader,'A line')
+a.match(i.studioReport(stats),/saved CSV/)
+a.equal(i.studioStats('Video title,Views\nA,0').hours,null)
+a.match(i.studioReport({leaders:[],views:0,count:1}),/unavailable/)
+for(const invalid of ['','Video title,Views\nfoo','Video title,Views\n"x,1','Video title,Views\nx,1.1','Video title,Views\nx,-1','Views,X\n10,title','Video title,Views\na,1,2','Video title,Views\na,"1,00"','Content,Video title,Views\nTotal,,0','Content,Video title,Views\nx,hi,1\nx,hi,1'])a.ok(i.studioStats(invalid).error,invalid)
+for(let n=1;n<=200;n++){
+ const rows=Array.from({length:n},(_,k)=>'"Practice, part '+k+'",'+(k+1))
+ const s=i.studioStats('Video title,Views\n'+rows.join('\n'))
+ a.equal(s.views,n*(n+1)/2);a.equal(s.leaders.length,Math.min(5,n));a.equal(s.leaders[0].views,n)
+}
+for(const secret of ['api_key="notreal123"','password = "testtext"','Authorization: Bearer fake','DATABASE_URL=example','-----BEGIN RSA PRIVATE KEY-----','ghp_001notreal'])a.ok(i.inspectSource('Foo.java',secret).error)
+const java=i.inspectSource('Sum.java','class Sum {\r\n// long sum = a[x]+a[y];\r\nwhile(left < right){\nlong sum = nums[i]+nums[j];\n}\n}')
+a.deepEqual(java.findings.map(x=>x.line),[3,4]);a.match(java.findings[1].question,/Integer/)
+a.equal(i.inspectSource('index.js','numbers.sort()').findings[0].line,1)
+a.equal(i.inspectSource('index.js','numbers.sort((a,b)=>a-b)').findings.length,0)
+a.equal(i.inspectSource('example.py','def get(data=[]):').findings.length,1)
+a.equal(i.excerpt(java,-1),'');a.equal(i.excerpt(java,90),'')
+const doc=i.inspectSource('big.js',Array.from({length:90},(_,k)=>'//'+k+' '+'.'.repeat(k*14)).join('\n'))
+for(let n=1;n<=90;n++){
+ const text=i.excerpt(doc,n)
+ a.ok(text.includes('  //'+(n-1)+' '));a.ok(text.length<=3600)
+}
+a.equal(i.deskIntent('where did I leave off?'),'resume')
+a.equal(i.deskIntent('aaj ka plan'),'brief')
+a.equal(i.deskIntent('my YouTube analytics'),'analytics')
+a.equal(i.deskIntent('internships'),'jobs')
+a.equal(i.deskIntent('how do I use the YouTube analytics API'),'')
+const work={sessions:[{topic:'Arrays',progress:'done',blocker:'dupes',next:'Test'}],jobs:[{company:'Example',role:'Intern',stage:'Applied',due:20}]}
+a.match(i.buildBrief([],work,'',50,'brief'),/Follow up/)
+a.ok(!i.buildBrief([],work,'',10,'brief').includes('Follow up'))
+a.match(i.buildBrief([],work,'',10,'resume'),/dupes/)
+a.ok(i.isContinuation('kaise?'))
+console.log('Analytics, 200 table sizes, file exclusions, line ranges and briefing tests passed')

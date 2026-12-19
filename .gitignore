@@ -1,0 +1,10 @@
+.DS_Store
+*.wav
+*.bin
+*.log
+.env*
+*.app/
+__pycache__/
+*.jpg
+*.zip
+*.bundle
