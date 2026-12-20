@@ -1,15 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>io.github.maaya.desktop</string>
-<key>CFBundleName</key><string>Maaya</string>
-<key>CFBundleExecutable</key><string>Maaya</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>9.0</string>
-<key>CFBundleVersion</key><string>900</string>
-<key>LSMinimumSystemVersion</key><string>14.0</string>
-<key>LSUIElement</key><false/>
-<key>LSMultipleInstancesProhibited</key><true/>
-<key>NSDesktopFolderUsageDescription</key><string>Count the duration of today's saved screen recordings. Video content is not uploaded.</string>
-<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-</dict></plist>
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Maaya</string>
+	<key>CFBundleExecutable</key>
+	<string>Maaya</string>
+	<key>CFBundleIconFile</key>
+	<string>Maaya.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.maaya.discipline.prototype</string>
+	<key>CFBundleName</key>
+	<string>Maaya</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>12</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>When you enable site tracking, Maaya reads the active Safari or Brave tab URL to save the domain and recognise Shorts or Reels locally.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

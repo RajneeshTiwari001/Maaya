@@ -8,3 +8,9 @@ __pycache__/
 *.jpg
 *.zip
 *.bundle
+build/
+*.sqlite3*
+planner.json
+Backups/
+*.csv
+*.pdf

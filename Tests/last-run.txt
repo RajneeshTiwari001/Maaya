@@ -1,0 +1,31 @@
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+OK
+Restore checks passed: copy failure, invalid JSON shape, success, corrupt DB
+Installer control flow checks passed with simulated Mac commands
+Node: 20
+
+JavaScriptCore: 20
+21 engine assertions passed
+21 engine assertions passed
+300 randomized overlap cases and three date boundaries passed in Asia/Kolkata
+300 randomized overlap cases and three date boundaries passed in America/New_York
+Simulated extension expiry, race, invalid hosts, fail-open and restart passed
+100k segments: 126.869ms
+100k continuous checkpoints retained as 35 daily spans, replay and gap passed
+UI flows, exports bridge payload, 7 views at 2 widths passed
+Small-window checks in 3 themes, replay, escaped names, goals reload, focus nudge & late timer passed
+Night review, after-midnight schedule, Sunday, duplicate suppression, pause and next morning passed
+Unsaved forms, discard, save failure, retry and stale acknowledgements passed with mock bridge
+Popup with simulated extension APIs passed validation, countdown, clear, expiry and draft preservation
+Screenshot fixture <1% Productivity <1%
+Consistent score, category edits, PDF input, search reset, future goals, goal edit and offline entry passed
+Goal startup probe JS, disk roundtrip via mock bridge, undo, input errors, Enter, fifth goal, retry, reload, dates, delete and presets passed
+One-minute limit after greeting, Shorts vs ordinary YouTube, Reels, strict repeats, DND, pause and permission feedback passed
