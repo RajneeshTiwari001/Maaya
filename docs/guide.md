@@ -1,6 +1,6 @@
-# Using Maaya
+# Using Maaya on macOS
 
-[Download and installation](../README.md)
+[Download and installation](../README.md) · [Windows and Linux guide](../README.md#using-the-windows-and-linux-previews)
 
 ## Check your setup
 

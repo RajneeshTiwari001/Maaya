@@ -2,11 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for script in *.sh Tests/*.sh; do bash -n "$script"; done
-for file in Web/*.js BraveBlock/*.js; do node --check "$file"; done
+for file in Desktop/*.js Web/*.js BraveBlock/*.js; do node --check "$file"; done
 python3 Tests/test_sql.py
 python3 Tests/backup.py
 python3 Tests/recovery.py
 python3 Tests/installer.py
+python3 Tests/desktop.py
 if [[ "$(uname -s)" == Linux ]]; then python3 Tests/engines.py; fi
 TZ=Asia/Kolkata node Tests/logic.cjs
 TZ=America/New_York node Tests/logic.cjs

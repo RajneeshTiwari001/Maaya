@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ "$(uname -s)" != Darwin ]]; then
-  echo "This package must be built on macOS." >&2
+  echo "This native build requires macOS. On Linux run bash start-linux.sh. On Windows open Start-Maaya.cmd." >&2
   exit 1
 fi
 mkdir -p build

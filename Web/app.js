@@ -1,6 +1,6 @@
 'use strict'
 const $=q=>document.querySelector(q), esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
-const send=(op,data={})=>window.webkit?.messageHandlers?.maaya?.postMessage({op,...data})
+const send=(op,data={})=>window.maayaDesktop ? window.maayaDesktop({op,...data}) : window.webkit?.messageHandlers?.maaya?.postMessage({op,...data})
 const time=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
 const fmt=value=>{
  let s=Math.max(0,Math.floor(value)),h=Math.floor(s/3600),m=Math.floor(s/60)%60
@@ -35,7 +35,7 @@ function saveResult(revision,ok,reason=""){
  if(ok&&(!banner.hidden||confirmSave||saveNote))toast(saveNote||'Changes saved')
  if(ok){confirmSave=false;saveNote=''}
  else{
-  $('#saveReason').textContent=reason||'No save confirmation from this Mac.'
+  $('#saveReason').textContent=reason||'No save confirmation from this device.'
   $('main').scrollTop=0
  }
  banner.hidden=ok
@@ -67,7 +67,7 @@ function receive(d){
  $('#status').textContent=d.status;$('#status').style.setProperty('--c',d.status==='Tracking'?'var(--mint)':'var(--pink)')
  $('#pause').textContent=d.paused?'Resume':'Pause'
  if(p.started)checkAlerts(t)
- let key=JSON.stringify([d.visible,d.status,d.app,d.login,d.siteStatus,d.notificationStatus,day(now),receivedThrough,p.session?.end])
+ let key=JSON.stringify([d.visible,d.status,d.app,d.platform,d.login,d.siteStatus,d.notificationStatus,day(now),receivedThrough,p.session?.end])
  if(!d.visible)oldKey=''
  if(d.visible&&!dirty&&(oldKey!==key||!lastDraw||((page==='Today'||page==='Focus')&&now-lastDraw>=15000))&&!['INPUT','SELECT'].includes(document.activeElement.tagName)){
    oldKey=key;render()
@@ -78,7 +78,7 @@ function receive(d){
 function updateLive(){
  if($('#total'))$('#total').textContent=fmt(statsToday.total)
  if($('#clock'))$('#clock').textContent=countdown()
- $('#mini').innerHTML=`<small>${p.session?esc(p.session.type):'In front'}</small><strong class="truncate">${p.session?countdown():esc(data.app)}</strong><small>${fmt(data.idle)} idle</small>`
+ $('#mini').innerHTML=`<small>${p.session?esc(p.session.type):data.manual?'Manual activity':'In front'}</small><strong class="truncate">${p.session?countdown():esc(data.app||'—')}</strong><small>${data.manual?'No idle detection':fmt(data.idle)+' idle'}</small>`
 }
 function go(next){
  if(dirty){
@@ -160,7 +160,7 @@ function coverage(t){
 }
 function today(t){
  let list=tasks(now),done=list.filter(g=>g.done.includes(day(now))).length
- return `<div class="grid"><section class="hero"><img src="Maaya.png" alt=""><div><small>Active time today</small><strong class="big" id="total">${fmt(t.total)}</strong><p>${t.apps.length} apps & sites · ${t.switches} switches</p><div class="row">${btn(p.session?'Open session':'Start focus',p.session?'Focus':'start','primary')}${btn('Add goal','add')}</div></div></section><section><h2>Time breakdown</h2>${ring(t)}</section></div>
+ return `<div class="grid"><section class="hero"><img src="Maaya.png" alt=""><div><small>Active time today</small><strong class="big" id="total">${fmt(t.total)}</strong><p>${t.apps.length} ${data.platform?"activities":"apps & sites"} · ${t.switches} switches</p><div class="row">${btn(p.session?'Open session':'Start focus',p.session?'Focus':'start','primary')}${btn('Add goal','add')}</div></div></section><section><h2>Time breakdown</h2>${ring(t)}</section></div>
  ${coverage(t)}${timeline(t,midnight(now))}<div class="grid"><section><div class="between"><h2>Most used</h2>${btn('All activity →','Activity','text')}</div>${appRows(t,true)}</section><div class="stack"><section><div class="between"><h2>Today’s goals</h2>${btn(list.length?done+' / '+list.length:'Plan today','Goals','text')}</div>${bar(done,list.length,'Productive')}${tasksHTML(now,true)}</section><section><h2>Next step</h2><p>${esc(advice(t))}</p></section></div></div>`
 }
 function advice(t){
@@ -175,8 +175,8 @@ function picker(period=false){
 }
 function activity(t){
  let filtered=t.segments.filter(x=>!selected||x.id===selected),segments=filtered.slice(-limit).reverse()
- return picker()+`<div class="metrics">${metric('Active',fmt(t.total))}${metric('Idle',fmt(t.totals.Idle))}${metric('Switches',t.switches)}${metric('Sites',t.apps.filter(a=>a.id.startsWith('site:')).length)}</div>
- <section><div class="between"><h2>Apps & websites</h2><input id="search" aria-label="Search apps" placeholder="Search apps" value="${esc(search)}"></div><p>Categories apply across history. Exclude stops future recording. Maaya is excluded automatically.</p><div id="rows">${appRows(t,false)}</div></section>
+ return picker()+`<div class="metrics">${metric('Active',fmt(t.total))}${metric('Idle',fmt(t.totals.Idle))}${metric('Switches',t.switches)}${data.platform?metric('Activities',t.apps.length):metric('Sites',t.apps.filter(a=>a.id.startsWith('site:')).length)}</div>
+ <section><div class="between"><h2>${data.platform?'Recorded activities':'Apps & websites'}</h2><input id="search" aria-label="${data.platform?'Search activities':'Search apps'}" placeholder="${data.platform?'Search activities':'Search apps'}" value="${esc(search)}"></div><p>Categories apply across history. Exclude stops future recording. ${data.platform?(data.manual?'Stop each activity when you finish.':'Browser totals include this dashboard.'):'Maaya is excluded automatically.'}</p><div id="rows">${appRows(t,false)}</div></section>
  <section><div class="between"><h2>Timeline</h2><select id="filter" aria-label="Timeline app"><option value="">All activity</option>${t.apps.map(a=>`<option value="${esc(a.id)}" ${a.id===selected?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>${segments.map(x=>`<div class="line"><small>${time(x.s)} – ${time(x.e)}</small><div class="grow"><i class="dot" style="--c:${color(x.cat)}"></i>${esc(x.name)}</div><b>${fmt((x.e-x.s)/1000)}</b></div>`).join('')||empty('Nothing tracked this day.')}${filtered.length>limit?btn('Show more','more'):''}</section>`
 }
 function goals(t){
@@ -210,7 +210,7 @@ function reviewLines({a,b,s,prior,g}){
 }
 function insights(review=false){
  let r=report(),{a,b,s,prior,g}=r
- let nav=`<div class="between wrap">${picker(true)}<div class="row">${btn('Export CSV','csv')}${btn('Save PDF','pdf')}</div></div><p>${day(a)} – ${day(add(b,-1))} · Previous full period ${fmt(prior.total)}</p>`
+ let nav=`<div class="between wrap">${picker(true)}<div class="row">${btn('Export CSV','csv')}${btn(data.platform?'Print / PDF':'Save PDF','pdf')}</div></div><p>${day(a)} – ${day(add(b,-1))} · Previous full period ${fmt(prior.total)}</p>`
  if(review)return nav+`<div class="metrics">${metric('Active',fmt(s.total))}${metric('Goals done',g.count?g.done+' / '+g.count:'—')}${metric('Productivity',scoreText(s.score))}${metric('Offline',fmt(g.actual*60))}</div>${coverage(s)}<section><h2>${unit} review</h2>${reviewLines(r).slice(1).map(x=>`<div class="line">${esc(x)}</div>`).join('')}</section>${btn('Plan tomorrow','tomorrow','primary')}`
  let series=[],best=Object.entries(s.days).sort((a,b)=>b[1].productive-a[1].productive)[0]
  if(unit==='Day')series=s.hours.map((v,i)=>[number(i)+':00',v,day(a)])
@@ -235,16 +235,16 @@ function settings(){
  <label>Accent<select name="accent">${['Lavender','Mint','Rose','Blue'].map((name,i)=>{let c=['#b7a5ff','#7edcca','#f5abbd','#92c5ff'][i];return `<option value="${c}" ${c===p.accent?'selected':''}>${name}</option>`}).join('')}</select></label>
  ${select('Reminder mode','mode',['Normal','Strict','Relax'],p.mode)}
  ${field('Daily distraction budget (min)','limit',p.limit,'number','required min=1 max=1440')}
- ${field('Idle threshold (seconds)','idle',p.idle,'number','required min=30 max=900')}
+ ${data.manual?'<input type="hidden" name="idle" value="120">':field('Idle threshold (seconds)','idle',p.idle,'number','required min=30 max=900')}
  ${field('Morning briefing','morning',p.morning,'time','required')}${field('Night review','night',p.night,'time','required')}
  ${field('Pomodoro length (min)','focusMinutes',p.focusMinutes,'number','required min=1 max=180')}</div>
  ${check('Carry unfinished one-time goals into today','roll')}${check('Hinglish reminders and daily reviews','alerts')}${check('Do not disturb','dnd')}
  <p>A review set after midnight includes the previous day and work since midnight. Strict repeats after 10 more distraction minutes. Normal reminds once. Relax skips distraction reminders.</p></section>
- <section class="stack"><h2>Tracking</h2>${check('Read active Safari and Brave domains','sites')}
- <p>Optional Automation access reads the active URL, including private windows if exposed. Only the domain and Shorts/Reels label are saved. Other videos stay unclassified until you choose a category. ${p.sites?esc(data.siteStatus):''}</p>
+ <section class="stack"><h2>Tracking</h2>${data.platform?desktopNote():`${check('Read active Safari and Brave domains','sites')}
+ <p>Optional Automation access reads the active URL, including private windows if exposed. Only the domain and Shorts/Reels label are saved. Other videos stay unclassified until you choose a category. ${p.sites?esc(data.siteStatus):''}</p>`}
  <button class="primary" type="submit">Save settings</button></section></form>
- <section class="stack"><h2>Reminder check</h2><p id="permissionStatus">${esc(!p.alerts?'Enable Hinglish reminders and save settings.':p.dnd?'Do not disturb is on.':data.notificationStatus||'Checking permission…')}</p><div class="row">${btn('Send test notification','testAlert')}</div></section>
- <section class="stack"><h2>Mac & backups</h2><div class="row">${btn(data.login?'Disable launch at login':'Enable launch at login','login')}${btn('Back up now','backup')}${btn('Show welcome','welcome')}</div><small>Seven daily snapshots are kept on this Mac. Manual backups are retained separately.</small></section>
+ <section class="stack"><h2>Reminder check</h2><p id="permissionStatus">${esc(!p.alerts?'Enable Hinglish reminders and save settings.':p.dnd?'Do not disturb is on.':data.notificationStatus||'Checking permission…')}</p><div class="row">${btn(data.platform?'Test in-app reminder':'Send test notification','testAlert')}</div></section>
+ ${data.platform?`<section class="stack"><h2>Local backups</h2><div class="row">${btn('Back up now','backup')}${btn('Show welcome','welcome')}</div><small>Manual snapshots include your planner and activity. See the README for the Backups folder.</small></section>`:`<section class="stack"><h2>Mac & backups</h2><div class="row">${btn(data.login?'Disable launch at login':'Enable launch at login','login')}${btn('Back up now','backup')}${btn('Show welcome','welcome')}</div><small>Seven daily snapshots are kept on this Mac. Manual backups are retained separately.</small></section>`}
  <section><h2>Excluded from future recording</h2>${p.exclude.map(id=>`<div class="line">${esc(id)} ${btn('Allow','allow','text',id)}</div>`).join('')||empty('Use Activity to exclude an app or site.')}</section>`
 }
 function render(){
@@ -256,8 +256,12 @@ function render(){
  $('#content').innerHTML=({Today:()=>today(statsToday),Goals:()=>goals(t),Activity:()=>activity(date?stats(...range(t)):statsToday),Focus:focusPage,Settings:settings,Insights:()=>insights(),Review:()=>insights(true)})[page]()
 }
 function modal(html){let d=$('dialog');d.innerHTML=html;if(!d.open)d.showModal()}
+function desktopNote(){
+ const how=data.manual?'Start activity records the label you enter until you stop it. Idle time is included.':'Start tracking records foreground application names and idle time on '+esc(data.platform)+'. Browser time includes this dashboard.'
+ return `<p>${how} Data stays on this computer. Closing the tab leaves recording running. Use Quit to stop Maaya. Reminders appear in this tab only.</p>`
+}
 function welcome(){
- modal(`<div class="stack"><img width="76" src="Maaya.png" alt=""><h2>Welcome to Maaya</h2><p>App names and active time are saved on this Mac while tracking is on. Closing the window keeps tracking running. Quit stops it. Website tracking and alerts are optional.</p><p>Start by setting one goal and categorizing your most-used apps.</p>${btn('Open dashboard','begin','primary')}</div>`)
+ modal(`<div class="stack"><img width="76" src="Maaya.png" alt=""><h2>Welcome to Maaya</h2>${data.platform?desktopNote():`<p>App names and active time are saved on this Mac while tracking is on. Closing the window keeps tracking running. Quit stops it. Website tracking and alerts are optional.</p>`}<p>Start by setting one goal and categorizing your most-used apps.</p>${btn('Open dashboard','begin','primary')}</div>`)
 }
 function editor(id,offline=false){
  let g=p.goals.find(x=>x.id===id)||{title:'',date:date||day(now),minutes:25,repeat:'Once',priority:1}
@@ -307,7 +311,7 @@ document.addEventListener('click',e=>{
    let t=page==='Today'?statsToday:report().s
    let app=t.apps.find(a=>a.cat==='Unknown')
    if(!app)return
-   modal(`<div class="stack"><h2>Categorize activity</h2><p>These rules apply to all dates. A browser rule only affects time without a site.</p>${t.apps.filter(a=>a.cat==='Unknown').map(a=>`<label>${esc(a.name)} · ${fmt(a.seconds)}<select data-assign="${esc(a.id)}">${options(cats,a.cat)}</select></label>`).join('')}${btn('Apply categories','applyCategories','primary')}${btn('Cancel','cancel')}</div>`)
+   modal(`<div class="stack"><h2>Categorize activity</h2><p>These rules apply to all dates. ${data.platform?'Choose the category for each activity.':'A browser rule only affects time without a site.'}</p>${t.apps.filter(a=>a.cat==='Unknown').map(a=>`<label>${esc(a.name)} · ${fmt(a.seconds)}<select data-assign="${esc(a.id)}">${options(cats,a.cat)}</select></label>`).join('')}${btn('Apply categories','applyCategories','primary')}${btn('Cancel','cancel')}</div>`)
    return
  }
  case 'applyCategories':
@@ -315,7 +319,7 @@ document.addEventListener('click',e=>{
    $('dialog').close();statsToday=current();confirmSave=true;break
  case 'webSettings':go('Settings');$('[name=sites]').scrollIntoView({block:'center'});$('[name=sites]').focus();return
  case 'testAlert':
-   if(dirty||!p.alerts||p.dnd||data.paused){toast(dirty?'Save settings first.':!p.alerts?'Enable reminders first.':p.dnd?'Turn off Do not disturb first.':'Resume tracking first.');return}
+   if(dirty||!p.alerts||p.dnd||(data.paused&&!data.manual)){toast(dirty?'Save settings first.':!p.alerts?'Enable reminders first.':p.dnd?'Turn off Do not disturb first.':'Resume tracking first.');return}
    if(data.notificationStatus?.startsWith('Blocked')){toast(data.notificationStatus);return}
    if(data.notificationStatus?.startsWith('Permission not requested')){send('permission');toast('Allow notifications and test again.');return}
    send('testAlert');return
@@ -376,10 +380,11 @@ function nightSummary(t,overnight){
  return prefix+bits.join(' · ')+'.'+end
 }
 function checkAlerts(t){
+ const available=data.manual||(!data.paused&&data.status==='Tracking')
  let key=day(now),clock=time(now)
  if(p.sent.day!==key){p.sent={day:key,last:p.sent.last||0};save()}
  function fire(k,text,force=false){
-  if(p.sent[k]||p.dnd||!p.alerts||data.paused||data.status!=='Tracking'||data.notificationStatus?.startsWith('Blocked')||data.notificationStatus?.startsWith('Permission not requested'))return
+  if(p.sent[k]||p.dnd||!p.alerts||!available||data.notificationStatus?.startsWith('Blocked')||data.notificationStatus?.startsWith('Permission not requested'))return
   if(!force&&(p.session||now-(p.sent.last||0)<600000))return
   p.sent[k]=true;p.sent.last=now;save();send('notify',{text});toast(text)
  }
@@ -388,14 +393,14 @@ function checkAlerts(t){
   stop(!late)
   if(!late){fire('session'+now,type+' complete. Ab thoda rest lo.',true);return}
  }
- if(p.schedule&&data.status==='Tracking'&&clock===p.schedule&&!p.sent.schedule&&!p.session&&!data.paused){p.sent.schedule=true;start('Pomodoro')}
+ if(p.schedule&&available&&clock===p.schedule&&!p.sent.schedule&&!p.session){p.sent.schedule=true;start('Pomodoro')}
  if(!p.alerts||p.dnd)return
  const overnight=p.night<p.morning
  const nightWindow=overnight?(clock>=p.night&&clock<p.morning):clock>=p.night
  if(nightWindow){
   const minutes=x=>Number(x.slice(0,2))*60+Number(x.slice(3))
   const id='review-'+day(overnight?add(midnight(now),-1):now)
-  if(minutes(clock)-minutes(p.night)<=90&&!p.sent[id]&&data.status==='Tracking'&&!data.paused)fire(id,nightSummary(t,overnight),true)
+  if(minutes(clock)-minutes(p.night)<=90&&!p.sent[id]&&available)fire(id,nightSummary(t,overnight),true)
   return
  }
  if(!overnight&&clock<p.morning)return

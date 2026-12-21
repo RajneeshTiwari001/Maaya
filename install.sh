@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
-if [[ "$(uname -s)" != Darwin ]]; then echo "A Mac is required."; exit 1; fi
+if [[ "$(uname -s)" != Darwin ]]; then echo "For Linux run bash start-linux.sh. For Windows open Start-Maaya.cmd. This installer is for macOS."; exit 1; fi
 if pgrep -x Maaya >/dev/null; then echo "Quit Maaya with Command-Q, then retry."; exit 1; fi
 export MAAYA_NO_OPEN=1
 if [[ ! -d build/Maaya.app ]]; then bash build.sh; fi
